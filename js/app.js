@@ -287,13 +287,23 @@
       reconTargetLabel: "Hedef Domain",
       reconAuthLabel: "Bu hedefi test etmeye yetkili olduğumu onaylıyorum.",
       reconRunBtn: "Keşfet",
-      reconRunning: "Keşif çalışıyor (crt.sh + hedefe tek istek + bilinen yol kontrolü)...",
+      reconRunning: "Keşif çalışıyor (crt.sh + hedefe tek istek + bilinen yol kontrolü + kapsamdaki alt alan adlarına birer istek)...",
       reconAuthRequired: "Devam etmek için yetkilendirme onay kutusunu işaretlemelisiniz.",
       reconTargetRequired: "Lütfen bir hedef domain girin.",
       reconError: "Keşif başarısız oldu",
       reconSubdomainsLabel: "Alt Alan Adları",
-      reconTechLabel: "Teknolojiler",
+      reconTechLabel: "Teknolojiler ve sürümler (ana hedef)",
       reconEndpointsLabel: "Endpoint'ler ve İlginç Yollar",
+      reconHostCol: "Alt alan adı", reconHostScopeCol: "Kapsam", reconHostTechCol: "Teknolojiler / sürümler",
+      reconHost_target: "Ana hedef", reconHost_in: "Kapsamda", reconHost_not_in_scope: "Kapsamda değil", reconHost_unknown: "—",
+      reconHostStatus_unreachable: "Yanıt vermedi",
+      reconHostStatus_skipped_scope: "Taranmadı: kapsamda değil",
+      reconHostStatus_skipped_no_project: "Taranmadı: proje seçili değil",
+      reconHostStatus_skipped_limit: "Taranmadı: en fazla 10 alt alan adı",
+      reconHostStatus_none: "Teknoloji bilgisi görünmedi",
+      reconHostsHintScope: domain => `Alt alan adlarının kullandığı sistemleri görmek için Kapsam'a <code>*.${domain}</code> ekleyip keşfi tekrar çalıştır. Yalnızca kapsamdaki alt alan adlarına istek gönderilir.`,
+      reconHostsHintProject: "Alt alan adlarının sistemleri yalnızca bir proje seçiliyken ve kapsamdaysa taranır.",
+      reconHostsOld: "Bu kayıt eski bir taramadan; alt alan adı sistemleri için keşfi yeniden çalıştır.",
       reconSuggestionsLabel: "Önerilen Test Önceliği",
       reconApplyBtn: "Checklist'i Önceliklendir",
       reconNoSuggestions: "Önerilecek bir test önceliği bulunamadı.",
@@ -1014,13 +1024,23 @@
       reconTargetLabel: "Target Domain",
       reconAuthLabel: "I confirm that I am authorized to test this target.",
       reconRunBtn: "Discover",
-      reconRunning: "Running discovery (crt.sh + one request to the target + known-path check)...",
+      reconRunning: "Running discovery (crt.sh + one request to the target + known-path check + one request per in-scope subdomain)...",
       reconAuthRequired: "You must check the authorization box to continue.",
       reconTargetRequired: "Please enter a target domain.",
       reconError: "Discovery failed",
       reconSubdomainsLabel: "Subdomains",
-      reconTechLabel: "Technologies",
+      reconTechLabel: "Technologies and versions (main target)",
       reconEndpointsLabel: "Endpoints & Interesting Paths",
+      reconHostCol: "Subdomain", reconHostScopeCol: "Scope", reconHostTechCol: "Technologies / versions",
+      reconHost_target: "Main target", reconHost_in: "In scope", reconHost_not_in_scope: "Not in scope", reconHost_unknown: "—",
+      reconHostStatus_unreachable: "Did not respond",
+      reconHostStatus_skipped_scope: "Not scanned: out of scope",
+      reconHostStatus_skipped_no_project: "Not scanned: no project selected",
+      reconHostStatus_skipped_limit: "Not scanned: limit is 10 subdomains",
+      reconHostStatus_none: "No technology information seen",
+      reconHostsHintScope: domain => `To see what the subdomains run, add <code>*.${domain}</code> to the Scope and run discovery again. Only in-scope subdomains are contacted.`,
+      reconHostsHintProject: "Subdomain technologies are only scanned when a project is selected and the subdomain is in scope.",
+      reconHostsOld: "This record is from an older scan; run discovery again to see subdomain technologies.",
       reconSuggestionsLabel: "Suggested Test Priority",
       reconApplyBtn: "Prioritize Checklist",
       reconNoSuggestions: "No test priority suggestions found.",
@@ -1516,14 +1536,14 @@
     asRunCount: n => `${n} tarama kaydı`,
     asStatSubResolved: "DNS'te çözümlenen",
     asStatApi: n => `${n} tanesi API yolu`,
-    asStatTechSub: "Ana sayfa yanıtından",
+    asStatTechSub: "Sürümleriyle, ana sayfa yanıtlarından",
     asFilterHint: "Envanteri bu türe göre filtrelemek için tıklayın",
     asSearchPlaceholder: "Varlık veya WSTG ID ara…",
     asFilterTypeAll: "Tür: Tümü", asFilterScopeAll: "Kapsam: Tümü",
     asClearFilters: "Filtreleri temizle",
     asMapTitle: "Varlık ilişki haritası",
     asViewToggle: "Görünüm", asViewMap: "Harita", asViewList: "Liste",
-    asRelationNote: "Bağlantılar, varlığın hangi hedefin tarama kaydında bulunduğunu gösterir. Teknolojiler hedefin ana sayfa yanıtından tespit edildiği için hedefe bağlıdır; hangi alt alan adında çalıştıkları kayıtlı değildir.",
+    asRelationNote: "Bağlantılar, varlığın hangi hedefin tarama kaydında bulunduğunu gösterir. Teknolojiler ana sayfa yanıtlarından tespit edilir; bir alt alan adında görülenlerin “Kayıt” sütununda hangi alt alan adı olduğu yazar (yalnızca kapsamdaki alt alan adları taranır).",
     asRootNode: "Kök hedef",
     asGroup_subdomain: "Alt alan adları", asGroup_endpoint: "Endpoint'ler", asGroup_technology: "Teknolojiler",
     asMoreNodes: n => `+${n} varlık daha (listede göster)`,
@@ -1533,6 +1553,7 @@
     asRecord_target: "Tarama hedefi", asRecord_resolved: "DNS çözümlendi", asRecord_link: "Sayfa bağlantısı",
     asRecord_detected: "Yanıttan tespit edildi",
     asRecordHttp: code => `Bilinen yol · HTTP ${code}`,
+    asRecordHost: host => `Alt alan adında tespit edildi: ${host}`,
     asScope_in: "Kapsamda", asScope_out: "Kapsam dışı", asScope_unknown: "Listede yok", asScope_undefined: "Tanımsız",
     asInventoryTitle: "Varlık envanteri",
     asInventoryCount: (n, total) => n === total ? `(${n} varlık)` : `(${n}/${total} varlık)`,
@@ -1594,14 +1615,14 @@
     asRunCount: n => `${n} scan record${n === 1 ? '' : 's'}`,
     asStatSubResolved: "Resolved in DNS",
     asStatApi: n => `${n} of them API paths`,
-    asStatTechSub: "From the home page response",
+    asStatTechSub: "With versions, from home page responses",
     asFilterHint: "Click to filter the inventory by this type",
     asSearchPlaceholder: "Search asset or WSTG ID…",
     asFilterTypeAll: "Type: All", asFilterScopeAll: "Scope: All",
     asClearFilters: "Clear filters",
     asMapTitle: "Asset relationship map",
     asViewToggle: "View", asViewMap: "Map", asViewList: "List",
-    asRelationNote: "Links show which target's scan record an asset was found in. Technologies are linked to the target because they were detected from its home page response; which subdomain runs them is not recorded.",
+    asRelationNote: "Links show which target's scan record an asset was found in. Technologies are detected from home page responses; for ones seen on a subdomain the \"Record\" column names that subdomain (only in-scope subdomains are scanned).",
     asRootNode: "Root target",
     asGroup_subdomain: "Subdomains", asGroup_endpoint: "Endpoints", asGroup_technology: "Technologies",
     asMoreNodes: n => `+${n} more (show in list)`,
@@ -1611,6 +1632,7 @@
     asRecord_target: "Scan target", asRecord_resolved: "DNS resolved", asRecord_link: "Page link",
     asRecord_detected: "Detected in response",
     asRecordHttp: code => `Known path · HTTP ${code}`,
+    asRecordHost: host => `Detected on subdomain: ${host}`,
     asScope_in: "In scope", asScope_out: "Out of scope", asScope_unknown: "Not listed", asScope_undefined: "Undefined",
     asInventoryTitle: "Asset inventory",
     asInventoryCount: (n, total) => n === total ? `(${n} assets)` : `(${n}/${total} assets)`,
@@ -4197,11 +4219,56 @@
     });
   }
 
+  // Alt alan adları + her birinin teknolojileri/sürümleri (backend `hosts`).
+  // Eski kayıtlarda `hosts` yoksa düz liste gösterilir.
+  function renderReconHosts(result){
+    const subEl = document.getElementById('reconSubdomains');
+    const hintEl = document.getElementById('reconHostsHint');
+    const chips = list => list.map(s => `<span class="tool-chip">${escapeHtml(s)}</span>`).join('');
+    const target = String(result.target || '').toLowerCase();
+    const hosts = (Array.isArray(result.hosts) ? result.hosts : []).filter(h => h && typeof h.host === 'string' && h.host.toLowerCase() !== target);
+    hintEl.style.display = 'none';
+    if(!Array.isArray(result.hosts)){
+      const subs = (result.subdomains || []).filter(s => String(s).toLowerCase() !== target);
+      subEl.innerHTML = subs.length ? `<div class="recon-chip-row">${chips(subs)}</div>` : `<span class="import-preview-source">—</span>`;
+      if(subs.length){ hintEl.textContent = t('reconHostsOld'); hintEl.style.display = ''; }
+      return;
+    }
+    if(!hosts.length){ subEl.innerHTML = `<span class="import-preview-source">—</span>`; return; }
+    const scopeCls = { in: 'green', not_in_scope: 'red' };
+    const rows = hosts.map(h => {
+      const scopeKey = ['in', 'not_in_scope', 'target'].includes(h.scope) ? h.scope : 'unknown';
+      const techs = (Array.isArray(h.technologies) ? h.technologies : []).filter(x => typeof x === 'string');
+      let cell;
+      if(techs.length) cell = `<div class="recon-chip-row">${chips(techs)}</div>`;
+      else {
+        const st = ['unreachable','skipped_scope','skipped_no_project','skipped_limit'].includes(h.status) ? h.status : 'none';
+        cell = `<span class="cell-muted">${escapeHtml(t('reconHostStatus_' + st))}</span>`;
+      }
+      const http = Number.isInteger(h.httpStatus) ? ` <span class="cell-muted">HTTP ${h.httpStatus}</span>` : '';
+      return `<tr><td class="recon-host-name">${escapeHtml(h.host)}${http}</td>
+        <td><span class="badge ${scopeCls[scopeKey] || ''}">${escapeHtml(t('reconHost_' + scopeKey))}</span></td>
+        <td>${cell}</td></tr>`;
+    }).join('');
+    subEl.innerHTML = `<div class="table-wrap"><table class="table recon-hosts-table">
+      <thead><tr><th>${escapeHtml(t('reconHostCol'))}</th><th>${escapeHtml(t('reconHostScopeCol'))}</th><th>${escapeHtml(t('reconHostTechCol'))}</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+    // İpucu yalnızca hiçbir alt alan adı kapsamda değilse: kullanıcı büyük
+    // ihtimalle *.domain kuralını eklemedi. Bilinçli dışlamalarda gösterilmez.
+    if(hosts.some(h => h.status === 'skipped_scope') && !hosts.some(h => h.scope === 'in')){
+      const domain = target.replace(/[^a-z0-9.-]/g, '');
+      hintEl.innerHTML = t('reconHostsHintScope')(escapeHtml(domain));
+      hintEl.style.display = '';
+    } else if(hosts.some(h => h.status === 'skipped_no_project')){
+      hintEl.textContent = t('reconHostsHintProject');
+      hintEl.style.display = '';
+    }
+  }
+
   function renderReconResults(result){
     document.getElementById('reconResultsWrap').style.display = '';
 
-    const subEl = document.getElementById('reconSubdomains');
-    subEl.innerHTML = (result.subdomains || []).map(s => `<span class="tool-chip">${escapeHtml(s)}</span>`).join('') || `<span class="import-preview-source">—</span>`;
+    renderReconHosts(result);
 
     const techEl = document.getElementById('reconTech');
     techEl.innerHTML = (result.technologies || []).map(s => `<span class="tool-chip">${escapeHtml(s)}</span>`).join('') || `<span class="import-preview-source">—</span>`;
@@ -5154,6 +5221,10 @@
   }
   function asRecordLabel(row){
     if(row.record === 'http') return t('asRecordHttp')(row.httpStatus);
+    if(row.record === 'detected_host') return t('asRecordHost')(row.host);
+    if(row.type === 'subdomain' && Array.isArray(row.technologies) && row.technologies.length){
+      return t('asRecord_' + row.record) + ' · ' + row.technologies.join(', ');
+    }
     return t('asRecord_' + row.record);
   }
   function asScopeBadge(scope){

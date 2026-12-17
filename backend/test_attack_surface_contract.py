@@ -26,7 +26,7 @@ if _DB_FILE and os.path.abspath(_DB_FILE) == os.path.abspath(_REAL_DB):
     pytest.fail(f'Test gerçek veritabanına bağlı ({_URI}); geçici veritabanı için backend/conftest.py gerekli.', pytrace=False)
 
 RUN_FIELDS = {'id', 'project_id', 'target', 'baseUrl', 'subdomains', 'technologies', 'endpoints', 'apis',
-              'interestingPaths', 'forms', 'cookiesPresent', 'suggestions', 'created_at'}
+              'interestingPaths', 'forms', 'cookiesPresent', 'suggestions', 'hosts', 'created_at'}
 
 
 def _client():
