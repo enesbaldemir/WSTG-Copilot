@@ -24,6 +24,7 @@ import mapping as mapping_lib
 import notes as notes_lib
 import study_metrics
 import recon
+import scope_match
 import attack_chains
 import report_builder
 import report_format
@@ -404,6 +405,7 @@ def ensure_schema():
             'forms': "TEXT",
             'cookies_present': "BOOLEAN DEFAULT 0",
             'suggestions': "TEXT",
+            'hosts': "TEXT",
         }
         for col, coltype in recon_cols.items():
             if col not in cols:
@@ -883,13 +885,20 @@ def run_recon():
             return jsonify({'error': 'Bu hedefi test etmeye yetkili olduğunuzu onaylamalısınız (confirm_authorized).'}), 400
 
         target = data.get('target', '')
+        project_id = data.get('project_id')
+        project = db.session.get(Project, project_id) if isinstance(project_id, str) and project_id else None
+        # Alt alan adlarına (sürüm/teknoloji tespiti için) yalnızca projenin
+        # kapsamında "in-scope" olanlara istek atılır. Proje yoksa hiçbirine.
+        host_allowed = None
+        if project is not None:
+            scope_items = [i.to_dict() for i in ScopeItem.query.filter_by(project_id=project.id).all()]
+            host_allowed = lambda host: scope_match.scope_status(host, scope_items) == 'in'
         try:
-            result = recon.run_discovery(target)
+            result = recon.run_discovery(target, host_allowed=host_allowed)
         except recon.ReconError as e:
             return jsonify({'error': str(e)}), 400
 
-        project_id = data.get('project_id')
-        if project_id and Project.query.get(project_id):
+        if project is not None:
             try:
                 run = ReconRun(
                     project_id=project_id,
@@ -905,6 +914,7 @@ def run_recon():
                     forms=json.dumps(result.get('forms', [])),
                     cookies_present=bool(result.get('cookiesPresent')),
                     suggestions=json.dumps(result.get('suggestions', {})),
+                    hosts=json.dumps(result.get('hosts', [])),
                 )
                 db.session.add(run)
                 db.session.commit()

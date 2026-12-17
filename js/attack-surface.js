@@ -180,6 +180,24 @@
         tgroup.technologies.add(tech);
         touch(rows, `technology|${tkey}|${norm(tech)}`, { type: 'technology', value: tech, target, record: 'detected' }, seenAt);
       });
+
+      // Alt alan adlarının kendi teknolojileri (yalnızca kapsamdaki ve
+      // gerçekten yanıt veren host'lar için kaydedilir). Satırın `host`
+      // alanı teknolojinin hangi alt alan adında görüldüğünü söyler.
+      (Array.isArray(run.hosts) ? run.hosts : []).forEach(h => {
+        if(!h || typeof h.host !== 'string') return;
+        const hkey = norm(h.host);
+        if(!hkey || hkey === tkey) return;
+        const techs = (Array.isArray(h.technologies) ? h.technologies : []).filter(x => typeof x === 'string');
+        const subRow = rows.get(`subdomain|${hkey}`);
+        if(subRow && subRow.fingerprint === undefined){   // en yeni tarama önce gelir
+          subRow.fingerprint = typeof h.status === 'string' ? h.status : null;
+          subRow.technologies = techs.slice();
+        }
+        techs.forEach(tech => {
+          touch(rows, `technology|${tkey}|${hkey}|${norm(tech)}`, { type: 'technology', value: tech, target, host: h.host, record: 'detected_host' }, seenAt);
+        });
+      });
     });
 
     const testIndexByTarget = new Map();
@@ -269,7 +287,7 @@
       if(f.scope && f.scope !== 'all' && r.scope !== f.scope) return false;
       if(f.hideStatic && r.isStatic) return false;
       if(q){
-        const hay = [r.value, r.target].concat((r.tests || []).map(x => x.test_id)).map(norm).join(' ');
+        const hay = [r.value, r.target, r.host].concat((r.technologies || [])).concat((r.tests || []).map(x => x.test_id)).map(norm).join(' ');
         if(!hay.includes(q)) return false;
       }
       return true;

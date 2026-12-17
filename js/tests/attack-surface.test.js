@@ -124,3 +124,35 @@ test('static asset filter hides images/fonts/css but keeps js', () => {
   assert.deepEqual(shown.sort(), ['/app.js', '/login']);
   assert.equal(AS.filterInventory(s.inventory, { type: 'endpoint' }).length, 6);
 });
+
+test('subdomain technologies come from recorded hosts only', () => {
+  const hosts = [
+    { host: 'portal.acme.test', scope: 'target', status: 'ok', technologies: ['nginx'] },
+    { host: 'api.portal.acme.test', scope: 'in', status: 'ok', technologies: ['Apache 2.4.58', 'PHP 8.2.12'] },
+  ];
+  const s = AS.buildSurface({ runs: [run({ hosts })] }, [], []);
+  const sub = s.inventory.find(r => r.value === 'api.portal.acme.test');
+  assert.equal(sub.fingerprint, 'ok');
+  assert.deepEqual(sub.technologies, ['Apache 2.4.58', 'PHP 8.2.12']);
+  const apache = s.inventory.find(r => r.value === 'Apache 2.4.58');
+  assert.equal(apache.host, 'api.portal.acme.test');
+  assert.equal(apache.record, 'detected_host');
+  // ana hedefin teknolojisi tekrar eklenmez
+  assert.equal(s.inventory.filter(r => r.value === 'nginx').length, 1);
+  assert.equal(s.counts.technology, 4);
+  // arama alt alan adının teknolojisiyle de eşleşir
+  assert.ok(AS.filterInventory(s.inventory, { q: 'php 8.2' }).some(r => r.value === 'api.portal.acme.test'));
+});
+
+test('skipped hosts keep their status and add no technologies; old runs without hosts still work', () => {
+  const newer = run({ id: 2, created_at: '2026-10-19T10:00:00', hosts: [
+    { host: 'api.portal.acme.test', scope: 'not_in_scope', status: 'skipped_scope', technologies: [] }] });
+  const older = run({ id: 1, hosts: undefined });
+  const s = AS.buildSurface({ runs: [older, newer] }, [], []);
+  const sub = s.inventory.find(r => r.value === 'api.portal.acme.test');
+  assert.equal(sub.fingerprint, 'skipped_scope');
+  assert.deepEqual(sub.technologies, []);
+  assert.equal(s.counts.technology, 2);
+  const bad = AS.buildSurface({ runs: [run({ hosts: [null, { host: 5 }, { host: 'x.portal.acme.test', technologies: [{}, 'IIS 10.0'] }] })] }, [], []);
+  assert.deepEqual(bad.inventory.filter(r => r.host).map(r => r.value), ['IIS 10.0']);
+});

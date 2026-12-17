@@ -6,7 +6,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- Discovery reports technology versions (for example `nginx 1.18.0`, `PHP 8.1.2-1ubuntu2.14`, `WordPress 6.4.2`, `jQuery 3.6.0`) from response headers, the meta generator tag, cookies and specific page markers. Plain words in page text no longer count as a technology.
+- Discovery lists each subdomain with its scope status and the technologies it runs. Only subdomains that are in the project scope are contacted (one request each, at most 10, four at a time); out-of-scope subdomains and runs without a project are listed but not contacted. The Attack Surface shows which subdomain each technology was seen on.
 - Live demo on GitHub Pages. It serves only the frontend, so it runs in checklist-only mode with progress saved in the browser, shows a banner that explains this, does not look for a backend, and follows the browser language when none is chosen.
+
+### Security
+
+- Discovery follows redirects itself and runs the private-address (SSRF) check on every hop, so a public target can no longer redirect a request to an internal address.
 
 ## [1.0.0] - 2026-11-11
 

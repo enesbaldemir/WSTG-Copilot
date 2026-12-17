@@ -329,6 +329,7 @@ class ReconRun(db.Model):
     interesting_paths = db.Column(db.Text)   # JSON-encoded list[{path, status}]
     forms = db.Column(db.Text)               # JSON-encoded list
     cookies_present = db.Column(db.Boolean, default=False)
+    hosts = db.Column(db.Text)               # JSON-encoded list[{host, scope, status, technologies, ...}]
     suggestions = db.Column(db.Text)         # JSON-encoded {test_id: {level, reasons}} -- Test Planı ve
                                               # checklist öncelik rozetlerinin kaynağı; bu run silinene/
                                               # üzerine yenisi gelene kadar projede kalıcıdır.
@@ -353,6 +354,7 @@ class ReconRun(db.Model):
             'forms': _load(self.forms),
             'cookiesPresent': bool(self.cookies_present),
             'suggestions': _load(self.suggestions, default={}),
+            'hosts': _load(self.hosts),
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
 
