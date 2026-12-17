@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- Reports include the evidence linked to each finding. Screenshots and HTTP requests/responses appear under the finding in the HTML, PDF and Word (Technical, Developer) reports. Screenshots are re-encoded so metadata such as EXIF is not carried over, large images are scaled down and WEBP/GIF become PNG. HTTP evidence always uses the masked text. Rejected evidence and the executive templates are left out, and a report builder option turns evidence off. The evidence page already said linked evidence goes into the report; now it does.
 - Discovery reports technology versions (for example `nginx 1.18.0`, `PHP 8.1.2-1ubuntu2.14`, `WordPress 6.4.2`, `jQuery 3.6.0`) from response headers, the meta generator tag, cookies and specific page markers. Plain words in page text no longer count as a technology.
 - Discovery lists each subdomain with its scope status and the technologies it runs. Only subdomains that are in the project scope are contacted (one request each, at most 10, four at a time); out-of-scope subdomains and runs without a project are listed but not contacted. The Attack Surface shows which subdomain each technology was seen on.
 - Live demo on GitHub Pages. It serves only the frontend, so it runs in checklist-only mode with progress saved in the browser, shows a banner that explains this, does not look for a backend, and follows the browser language when none is chosen.

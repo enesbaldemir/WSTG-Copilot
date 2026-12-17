@@ -51,6 +51,7 @@ from xhtml2pdf import default as pisa_default
 from xhtml2pdf import pisa
 
 import report_authz
+import report_evidence
 import report_format
 from report_html import (
     SEVERITY_ORDER, SEVERITY_HEX, _esc, _severity_counts, _sorted_findings,
@@ -101,7 +102,7 @@ def _register_fonts():
         _fonts_registered = True
 
 
-def _render_findings_pdf(sorted_findings, lang, template):
+def _render_findings_pdf(sorted_findings, lang, template, evidence=None):
     if not sorted_findings:
         empty = ('Bu değerlendirmede bulgu tespit edilmemiştir.' if lang == 'tr'
                  else 'No findings were identified in this assessment.')
@@ -132,9 +133,15 @@ def _render_findings_pdf(sorted_findings, lang, template):
                 body_blocks.append(f'<p><b>{"Etki" if lang=="tr" else "Impact"}:</b> {_esc(f["impact"])}</p>')
             if f.get('remediation'):
                 body_blocks.append(f'<p><b>{"Giderim" if lang=="tr" else "Remediation"}:</b> {_esc(f["remediation"])}</p>')
+        # Kanıt görselleri bulguyu bir sayfadan uzun yapabilir: o zaman bulgu
+        # kutusunun sayfalar arasında bölünmesine izin verilir.
+        breakable = ''
+        if template != 'executive' and evidence and f.get('id') in evidence:
+            body_blocks.append(report_evidence.render_pdf(evidence[f['id']], lang))
+            breakable = ' page-break-inside:auto;'
 
         items.append(f'''
-        <div class="finding-item" style="border-left-color:{color};">
+        <div class="finding-item" style="border-left-color:{color};{breakable}">
           <table class="finding-header-table"><tr>
             <td class="finding-code">{_esc(code)}</td>
             <td class="sev-chip-cell"><span class="sev-chip" style="background:{color};">{sev.upper()}</span></td>
@@ -146,7 +153,8 @@ def _render_findings_pdf(sorted_findings, lang, template):
     return ''.join(items)
 
 
-def build_pdf_report(project, findings, all_results, options=None, executive_summary=None, lang='tr', authz=None):
+def build_pdf_report(project, findings, all_results, options=None, executive_summary=None, lang='tr', authz=None,
+                     evidence=None):
     """report_html.build_html_report ile ayni imza/parametreler; donus
     degeri (bytes) hazir bir PDF dosyasidir. Hata durumunda PdfReportError
     firlatir."""
@@ -186,7 +194,7 @@ def build_pdf_report(project, findings, all_results, options=None, executive_sum
         for s in SEVERITY_ORDER
     )
 
-    findings_html = _render_findings_pdf(sorted_findings, lang, template)
+    findings_html = _render_findings_pdf(sorted_findings, lang, template, evidence)
     authz_html = report_authz.render_pdf(report_authz.prepare(authz), lang, template) if authz else ''
 
     coverage_html = ''
@@ -253,6 +261,7 @@ body {{ font-family: "Vera"; font-size: 9.5pt; color: #1e293b; }}
 .finding-item p {{ margin: 4px 0; font-size: 9.5pt; line-height: 1.4; }}
 .empty-state {{ color: #64748b; font-style: italic; }}
 {report_authz.PDF_CSS}
+{report_evidence.PDF_CSS}
 </style>
 </head>
 <body>
