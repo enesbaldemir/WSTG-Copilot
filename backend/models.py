@@ -664,3 +664,15 @@ class FindingTemplate(db.Model):
             'impact': self.impact, 'remediation': self.remediation, 'references': self.references,
             'created_at': self.created_at.isoformat() if self.created_at else None,
         }
+
+
+class VulnLookupCache(db.Model):
+    """NVD CVE sorgu önbelleği (bkz. vuln_lookup.py). Projeye bağlı değildir:
+    yalnızca CPE (ürün:sürüm) -> açık listesi tutar, hedef bilgisi içermez."""
+    __tablename__ = 'vuln_lookup_cache'
+
+    id = db.Column(db.Integer, primary_key=True)
+    cpe = db.Column(db.String(300), unique=True, nullable=False)
+    data = db.Column(db.Text)              # JSON-encoded list[dict]
+    total = db.Column(db.Integer, default=0)
+    fetched_at = db.Column(db.DateTime, default=datetime.utcnow)

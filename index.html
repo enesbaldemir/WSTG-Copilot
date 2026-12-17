@@ -806,6 +806,15 @@
           <div id="reconSubdomains"></div>
           <p class="recon-hint" id="reconHostsHint" style="display:none"></p>
         </div>
+        <div class="recon-section" id="reconVulnSection" style="display:none">
+          <h5 data-i18n="reconVulnLabel">Versions and known vulnerabilities</h5>
+          <p class="recon-hint" id="reconVulnIntro"></p>
+          <div class="hero-actions" style="margin:8px 0">
+            <button type="button" class="btn btn-secondary btn-sm" id="reconVulnLookupBtn" data-i18n="reconVulnLookupBtn">Look up known vulnerabilities (NVD)</button>
+            <span class="import-status" id="reconVulnStatus"></span>
+          </div>
+          <div id="reconVulnTable"></div>
+        </div>
         <div class="recon-section">
           <h5 data-i18n="reconEndpointsLabel">Endpoints &amp; Interesting Paths</h5>
           <div class="recon-chip-row" id="reconEndpoints"></div>

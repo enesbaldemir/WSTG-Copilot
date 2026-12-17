@@ -1,6 +1,6 @@
 from flask import Flask, request, jsonify, send_file, session
 from flask_cors import CORS
-from datetime import datetime
+from datetime import datetime, timezone
 import getpass
 import os
 import sys
@@ -14,7 +14,7 @@ from werkzeug.utils import secure_filename
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from config import DevelopmentConfig, ProductionConfig
-from models import db, Session, TestResult, Note, AuthzMatrix, Project, ScopeItem, TimelineEvent, ReconRun, Evidence, CustomTest, ToolRun, Finding, AIInteractionLog, AIProviderSetting, AuthSettings, FindingTemplate
+from models import db, Session, TestResult, Note, AuthzMatrix, Project, ScopeItem, TimelineEvent, ReconRun, Evidence, CustomTest, ToolRun, Finding, AIInteractionLog, AIProviderSetting, AuthSettings, FindingTemplate, VulnLookupCache
 import auth
 import retest as retest_lib
 import authz_matrix
@@ -25,6 +25,7 @@ import notes as notes_lib
 import study_metrics
 import recon
 import scope_match
+import vuln_lookup
 import attack_chains
 import report_builder
 import report_format
@@ -2047,6 +2048,130 @@ def create_finding(project_id):
                   f"Finding oluşturuldu: FND-{finding.id:04d} — {title} ({severity})",
                   {'finding_id': finding.id, 'severity': severity})
 
+        return jsonify(finding.to_dict()), 201
+    except NotFoundError as e:
+        return jsonify({'error': str(e)}), 404
+    except Exception as e:
+        db.session.rollback()
+        return _error_response(e)
+
+
+# ========================
+# KNOWN VULNERABILITIES (NVD) + VERSION DISCLOSURE FINDINGS
+# ========================
+#
+# Hedefe istek atılmaz. NVD'ye yalnızca kullanıcı "Bilinen açıkları sorgula"
+# dediğinde ve yalnızca ürün:sürüm (CPE) gönderilir (bkz. vuln_lookup.py).
+
+_TECH_NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,39}$')
+_TECH_VERSION_RE = re.compile(r'^[0-9][0-9A-Za-z.+~_-]{0,39}$')
+_HOST_RE = re.compile(r'^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$')
+_TECH_SOURCES = {'Server', 'X-Powered-By', 'X-AspNet-Version', 'X-AspNetMvc-Version', 'X-Generator',
+                 'X-Drupal-Cache', 'CF-Ray', 'meta generator', 'cookie', 'body', 'Set-Cookie'}
+
+
+def _vuln_cache_get(cpe):
+    row = VulnLookupCache.query.filter_by(cpe=cpe).first()
+    if not row:
+        return None
+    try:
+        cves = json.loads(row.data or '[]')
+    except ValueError:
+        return None
+    fetched = row.fetched_at.replace(tzinfo=timezone.utc).timestamp() if row.fetched_at else 0
+    return {'cves': cves if isinstance(cves, list) else [], 'total': row.total or 0, 'fetched_at': fetched}
+
+
+def _vuln_cache_put(cpe, cves, total):
+    row = VulnLookupCache.query.filter_by(cpe=cpe).first() or VulnLookupCache(cpe=cpe)
+    row.data = json.dumps(cves)
+    row.total = int(total or 0)
+    row.fetched_at = datetime.utcnow()
+    db.session.add(row)
+    db.session.commit()
+
+
+def _tech_input(data):
+    name = (data.get('name') or '').strip() if isinstance(data.get('name'), str) else ''
+    version = (data.get('version') or '').strip() if isinstance(data.get('version'), str) else ''
+    if not _TECH_NAME_RE.match(name):
+        return None, None, 'Geçersiz teknoloji adı'
+    if version and not _TECH_VERSION_RE.match(version):
+        return None, None, 'Geçersiz sürüm'
+    return name, version, None
+
+
+@app.route('/api/vulns/lookup', methods=['POST'])
+def vuln_lookup_route():
+    """Bir teknoloji+sürüm için NVD'deki bilinen açıklar (kullanıcı tetikler)."""
+    try:
+        data = request.get_json(silent=True) or {}
+        name, version, err = _tech_input(data)
+        if err:
+            return jsonify({'error': err}), 400
+        if not version:
+            return jsonify({'error': 'Sürüm bilinmeden açık sorgusu yapılamaz'}), 400
+        try:
+            result = vuln_lookup.lookup(name, version, cache_get=_vuln_cache_get, cache_put=_vuln_cache_put,
+                                        api_key=vuln_lookup.api_key_from_env())
+        except vuln_lookup.LookupError_ as e:
+            return jsonify({'error': str(e), 'code': 'nvd_unavailable'}), 502
+        return jsonify(result), 200
+    except Exception as e:
+        db.session.rollback()
+        return _error_response(e)
+
+
+def _recon_has_technology(project_id, host, name, version):
+    """Bulgu taslağı yalnızca bu projenin keşif kayıtlarında gerçekten görülen
+    host + teknoloji + sürüm için oluşturulur; kaynağı (Server başlığı vb.) döner."""
+    for run in ReconRun.query.filter_by(project_id=project_id).order_by(ReconRun.created_at.desc()).all():
+        try:
+            hosts = json.loads(run.hosts or '[]')
+        except ValueError:
+            continue
+        for h in hosts if isinstance(hosts, list) else []:
+            if not isinstance(h, dict) or str(h.get('host') or '').lower() != host:
+                continue
+            for d in h.get('technologyDetails') or []:
+                if isinstance(d, dict) and d.get('name') == name and (d.get('version') or '') == version:
+                    src = d.get('source')
+                    return True, src if src in _TECH_SOURCES else None
+    return False, None
+
+
+@app.route('/api/projects/<project_id>/findings/from-technology', methods=['POST'])
+def create_finding_from_technology(project_id):
+    """Keşifte görülen bir sürüm için bulgu TASLAĞI: sürüm ifşası ya da
+    (önbellekte NVD sonucu varsa) bilinen açıkları olan bileşen. Ağ isteği yapmaz."""
+    try:
+        _project_or_404(project_id)
+        data = request.get_json(silent=True) or {}
+        name, version, err = _tech_input(data)
+        if err:
+            return jsonify({'error': err}), 400
+        if not version:
+            return jsonify({'error': 'Sürümü olmayan teknoloji için bu bulgu oluşturulamaz'}), 400
+        host = str(data.get('host') or '').strip().lower().rstrip('.')
+        if not _HOST_RE.match(host):
+            return jsonify({'error': 'Geçersiz host'}), 400
+        seen, source = _recon_has_technology(project_id, host, name, version)
+        if not seen:
+            return jsonify({'error': 'Bu teknoloji bu projenin keşif kayıtlarında bulunamadı'}), 404
+        lang = 'en' if data.get('lang') == 'en' else 'tr'
+        cached = vuln_lookup.lookup(name, version, cache_get=_vuln_cache_get, cached_only=True)
+        draft = vuln_lookup.finding_draft(host, name, version, source, cached, lang)
+
+        existing = Finding.query.filter_by(project_id=project_id, title=draft['title']).first()
+        if existing:
+            return jsonify({'error': 'Bu bulgu zaten var', 'code': 'duplicate', 'finding': existing.to_dict()}), 409
+
+        finding = Finding(project_id=project_id, status='open', **draft)
+        db.session.add(finding)
+        db.session.commit()
+        log_event(project_id, 'finding_record_created',
+                  f"Finding oluşturuldu: FND-{finding.id:04d} — {finding.title} ({finding.severity})",
+                  {'finding_id': finding.id, 'severity': finding.severity, 'from': 'technology'})
         return jsonify(finding.to_dict()), 201
     except NotFoundError as e:
         return jsonify({'error': str(e)}), 404
