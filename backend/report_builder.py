@@ -20,6 +20,7 @@ import json
 import os
 from datetime import datetime
 
+import report_evidence
 import report_format
 from docx import Document
 from docx.shared import Pt, Inches, RGBColor
@@ -275,6 +276,7 @@ WSTG_TOTAL = len([k for k in WSTG_INDEX if k.startswith('WSTG-')])
 def normalize_finding(f):
     """Bulgular sayfasindaki kayit (models.Finding.to_dict) -> rapor ogesi."""
     return {
+        'id': f.get('id'),
         'code': f.get('finding_code') or '',
         'test_id': f.get('test_id') or '',
         'title': f.get('title') or '',
@@ -344,7 +346,7 @@ def _source_note(doc, source):
                   'bulgu olarak kullanilmistir.').italic = True
 
 
-def build_technical_report(project, sessions, findings, all_results, source='findings'):
+def build_technical_report(project, sessions, findings, all_results, source='findings', evidence=None):
     doc = Document()
     _cover_page(doc, 'Technical Penetration Test Report', project, subtitle='Detayli Teknik Rapor')
     _add_page_number_footer(doc)
@@ -426,6 +428,8 @@ def build_technical_report(project, sessions, findings, all_results, source='fin
         if f.get('references'):
             doc.add_paragraph('Referanslar:').runs[0].bold = True
             _add_multiline(doc, f['references'])
+        if evidence and f.get('id') in evidence:
+            report_evidence.add_docx(doc, evidence[f['id']], 'tr')
 
     doc.add_heading('5. Tamamlanan Tum Testler', level=1)
     table = doc.add_table(rows=1, cols=3)
@@ -444,7 +448,8 @@ def build_technical_report(project, sessions, findings, all_results, source='fin
     return buf
 
 
-def build_executive_report(project, sessions, findings, all_results, source='findings'):
+def build_executive_report(project, sessions, findings, all_results, source='findings', evidence=None):
+    # Yönetici özeti kısa tutulur: kanıt görselleri bilinçli olarak eklenmez.
     doc = Document()
     _cover_page(doc, 'Executive Summary', project, subtitle='Yonetici Ozeti')
     _add_page_number_footer(doc)
@@ -501,7 +506,7 @@ def build_executive_report(project, sessions, findings, all_results, source='fin
     return buf
 
 
-def build_developer_report(project, sessions, findings, all_results, source='findings'):
+def build_developer_report(project, sessions, findings, all_results, source='findings', evidence=None):
     doc = Document()
     _cover_page(doc, 'Developer Remediation Report', project, subtitle='Gelistirici Aksiyon Rehberi')
     _add_page_number_footer(doc)
@@ -555,6 +560,8 @@ def build_developer_report(project, sessions, findings, all_results, source='fin
                 doc.add_paragraph().add_run("Referans: %s" % '  |  '.join(refs)).italic = True
         else:
             doc.add_paragraph('Ilgili WSTG kategorisinin best-practice rehberine basvurun.')
+        if evidence and f.get('id') in evidence:
+            report_evidence.add_docx(doc, evidence[f['id']], 'tr')
 
         doc.add_paragraph()
 

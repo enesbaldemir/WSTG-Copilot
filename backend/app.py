@@ -27,6 +27,7 @@ import recon
 import scope_match
 import attack_chains
 import report_builder
+import report_evidence
 import report_format
 import report_html
 import report_generator
@@ -1410,6 +1411,29 @@ def get_lifecycle(project_id):
 VALID_REPORT_TYPES = {'technical', 'executive', 'developer'}
 
 
+def _wants_evidence(body, args):
+    """include_evidence seçeneği; verilmezse kanıtlar rapora eklenir."""
+    value = body.get('include_evidence') if isinstance(body, dict) else None
+    if value is None:
+        value = args.get('include_evidence')
+    if value is None or value == '':
+        return True
+    return str(value).lower() not in ('0', 'false', 'no', 'off')
+
+
+def _report_evidence(project_id, body=None, args=None):
+    """Bulgulara bağlı kanıtlar {finding_id: [öğe]} (bkz. report_evidence.py).
+    Reddedilen kanıtlar ve ham HTTP metni rapora girmez."""
+    if not _wants_evidence(body or {}, args or {}):
+        return None
+    rows = Evidence.query.filter(Evidence.project_id == project_id, Evidence.linked_finding_id.isnot(None)).all()
+    if not rows:
+        return None
+    folder = os.path.join(app.config['UPLOAD_FOLDER'], 'evidence', project_id)
+    return report_evidence.collect(
+        rows, lambda ev: os.path.join(folder, os.path.basename(ev.stored_filename or '') or '.missing'))
+
+
 @app.route('/api/projects/<project_id>/reports/<report_type>', methods=['GET'])
 def generate_project_report(project_id, report_type):
     """Profesyonel DOCX rapor üretir: technical | executive | developer.
@@ -1427,16 +1451,20 @@ def generate_project_report(project_id, report_type):
         # Raporun bulguları Bulgular sayfasındaki kayıtlardır (HTML/PDF raporla aynı).
         # Projede hiç kayıt yoksa (eski projeler) checklist notlarına düşülür.
         pro = Finding.query.filter_by(project_id=project_id).order_by(Finding.id.asc()).all()
+        evidence = None
         if pro:
             findings = [report_builder.normalize_finding(f.to_dict()) for f in pro]
             source = 'findings'
+            if report_type != 'executive':
+                evidence = _report_evidence(project_id, None, request.args)
         else:
             findings = [report_builder.normalize_note(r.to_dict()) for r in all_results if r.finding and r.finding.strip()]
             source = 'notes'
         results_dicts = [r.to_dict() for r in all_results]
 
         builder = report_builder.REPORT_BUILDERS[report_type]
-        buf = builder(project.to_dict(), [s.to_dict() for s in sessions], findings, results_dicts, source=source)
+        buf = builder(project.to_dict(), [s.to_dict() for s in sessions], findings, results_dicts, source=source,
+                      evidence=evidence)
 
         safe_name = ''.join(c if c.isalnum() or c in ' -_' else '_' for c in project.name)[:60]
         filename = f"{safe_name}_{report_type}_report.docx"
@@ -2542,7 +2570,8 @@ def generate_pdf_report(project_id):
         pdf_buf = report_pdf.build_pdf_report(
             project.to_dict(), findings, all_results, options=options,
             executive_summary=executive_summary, lang=lang,
-            authz=_report_authz_doc(project_id, body, args)
+            authz=_report_authz_doc(project_id, body, args),
+            evidence=_report_evidence(project_id, body, args) if options['template'] != 'executive' else None,
         )
 
         safe_name = ''.join(c if c.isalnum() or c in ' -_' else '_' for c in project.name)[:60]
@@ -2629,7 +2658,8 @@ def generate_html_report(project_id):
         html_doc = report_html.build_html_report(
             project.to_dict(), findings, all_results, options=options,
             executive_summary=executive_summary, lang=lang,
-            authz=_report_authz_doc(project_id, body, args)
+            authz=_report_authz_doc(project_id, body, args),
+            evidence=_report_evidence(project_id, body, args) if options['template'] != 'executive' else None,
         )
         return html_doc, 200, {'Content-Type': 'text/html; charset=utf-8'}
     except NotFoundError as e:

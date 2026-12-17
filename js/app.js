@@ -709,6 +709,7 @@
       reportTemplateDetailed: "Detaylı",
       reportConfidentialLabel: "Gizli (rapora 'GİZLİ' etiketi ekle)",
       reportAuthzLabel: "Yetki matrisini dahil et (sonuç girilmişse \"Yetkilendirme Testleri\" bölümü eklenir)",
+      reportEvidenceLabel: "Bulgulara bağlı kanıtları ekle (ekran görüntüleri ve gizlenmiş HTTP istek/yanıtları; yönetici özetinde eklenmez)",
       reportExecSummaryLabel: "Yönetici Özeti (opsiyonel, AI ile oluşturulabilir)",
       reportExecSummaryPlaceholder: "Boş bırakılırsa rapor istatistik tabanlı sade bir özet kullanır.",
       reportGenSummaryBtn: "AI ile Özet Oluştur",
@@ -1446,6 +1447,7 @@
       reportTemplateDetailed: "Detailed",
       reportConfidentialLabel: "Confidential (adds a 'CONFIDENTIAL' label to the report)",
       reportAuthzLabel: "Include the authorization matrix (adds an \"Authorization Testing\" section when results exist)",
+      reportEvidenceLabel: "Include evidence linked to findings (screenshots and masked HTTP requests/responses; not in the executive summary)",
       reportExecSummaryLabel: "Executive Summary (optional, can be AI-generated)",
       reportExecSummaryPlaceholder: "If left empty, the report uses a plain statistics-based summary.",
       reportGenSummaryBtn: "Generate Summary with AI",
@@ -7573,6 +7575,10 @@
             <input type="checkbox" id="reportAuthzCheck" checked>
             <span>${t('reportAuthzLabel')}</span>
           </label>
+          <label class="recon-auth-check">
+            <input type="checkbox" id="reportEvidenceCheck" checked>
+            <span>${t('reportEvidenceLabel')}</span>
+          </label>
           <label data-i18n="reportExecSummaryLabel">${t('reportExecSummaryLabel')}</label>
           <textarea id="reportExecSummaryInput" rows="3" placeholder="${t('reportExecSummaryPlaceholder')}"></textarea>
           <div class="hero-actions" style="margin-top:8px">
@@ -7619,6 +7625,7 @@
       template: document.getElementById('reportTemplateSelect').value,
       confidential: document.getElementById('reportConfidentialCheck').checked,
       include_authz: document.getElementById('reportAuthzCheck').checked,
+      include_evidence: document.getElementById('reportEvidenceCheck').checked,
       executive_summary: document.getElementById('reportExecSummaryInput').value.trim() || undefined,
       lang: currentLang,
     };
@@ -7646,6 +7653,17 @@
           statusEl.textContent = (err.body && err.body.ai_configured === false) ? t('aiNotConfigured') : '';
           showToast(err.message || t('resultSaveError'));
         });
+    });
+
+    // Word bağlantıları da aynı seçeneği izler (HTML/PDF gövdeyle, Word query string ile).
+    const evCheck = document.getElementById('reportEvidenceCheck');
+    evCheck.addEventListener('change', ()=>{
+      document.querySelectorAll('a[data-word-report]').forEach(a => {
+        const url = new URL(a.href);
+        if(evCheck.checked) url.searchParams.delete('include_evidence');
+        else url.searchParams.set('include_evidence', '0');
+        a.href = url.toString();
+      });
     });
 
     document.getElementById('openHtmlReportBtn').addEventListener('click', openHtmlReport);
@@ -7734,7 +7752,7 @@
           </div>
           <div class="report-quick-actions">
             <button type="button" class="btn btn-primary" id="quickPdfBtn"><svg class="i"><use href="#ic-file"/></svg><span>${escapeHtml(t('reportQuickPdf'))}</span></button>
-            <a class="btn btn-secondary" id="quickWordLink" href="${API_BASE}/projects/${currentProjectId}/reports/technical" target="_blank">${escapeHtml(t('reportQuickWord'))}</a>
+            <a class="btn btn-secondary" id="quickWordLink" data-word-report href="${API_BASE}/projects/${currentProjectId}/reports/technical" target="_blank">${escapeHtml(t('reportQuickWord'))}</a>
             <button type="button" class="btn btn-ghost" id="quickHtmlBtn">${escapeHtml(t('reportQuickHtml'))}</button>
           </div>
           <span class="import-status" id="reportQuickStatus"></span>
@@ -7753,17 +7771,17 @@
           <h5>${t('pwProReportsLabel')}</h5>
           <p class="import-preview-source" style="margin-bottom:14px">${t('pwProReportsDesc')}</p>
           <div class="pro-report-cards">
-            <a class="pro-report-card" href="${API_BASE}/projects/${currentProjectId}/reports/technical" target="_blank">
+            <a class="pro-report-card" data-word-report href="${API_BASE}/projects/${currentProjectId}/reports/technical" target="_blank">
               <div class="pro-report-icon"><svg class="i"><use href="#ic-file"/></svg></div>
               <div class="pro-report-name">${t('pwReportTypeTechnical')}</div>
               <div class="pro-report-desc">${t('pwReportTypeTechnicalDesc')}</div>
             </a>
-            <a class="pro-report-card" href="${API_BASE}/projects/${currentProjectId}/reports/executive" target="_blank">
+            <a class="pro-report-card" data-word-report href="${API_BASE}/projects/${currentProjectId}/reports/executive" target="_blank">
               <div class="pro-report-icon"><svg class="i"><use href="#ic-grid"/></svg></div>
               <div class="pro-report-name">${t('pwReportTypeExecutive')}</div>
               <div class="pro-report-desc">${t('pwReportTypeExecutiveDesc')}</div>
             </a>
-            <a class="pro-report-card" href="${API_BASE}/projects/${currentProjectId}/reports/developer" target="_blank">
+            <a class="pro-report-card" data-word-report href="${API_BASE}/projects/${currentProjectId}/reports/developer" target="_blank">
               <div class="pro-report-icon"><svg class="i"><use href="#ic-list"/></svg></div>
               <div class="pro-report-name">${t('pwReportTypeDeveloper')}</div>
               <div class="pro-report-desc">${t('pwReportTypeDeveloperDesc')}</div>

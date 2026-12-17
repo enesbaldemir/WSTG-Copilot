@@ -19,6 +19,7 @@ tekrarlanir (report_builder.py'yi degistirmeden, dusuk riskli bir yaklasim).
 import html as html_lib
 
 import report_authz
+import report_evidence
 import report_format
 
 SEVERITY_ORDER = ['critical', 'high', 'medium', 'low', 'info']
@@ -74,7 +75,8 @@ def _is_safe_data_uri(value):
     return isinstance(value, str) and value.strip().lower().startswith('data:image/')
 
 
-def build_html_report(project, findings, all_results, options=None, executive_summary=None, lang='tr', authz=None):
+def build_html_report(project, findings, all_results, options=None, executive_summary=None, lang='tr', authz=None,
+                      evidence=None):
     """
     project: Project.to_dict()
     findings: [Finding.to_dict(), ...] (proje genelindeki tum bulgular; filtreleme burada yapilir)
@@ -86,6 +88,8 @@ def build_html_report(project, findings, all_results, options=None, executive_su
     }
     executive_summary: onceden uretilmis (AI veya manuel duzenlenmis) metin; verilmezse
                         istatistik tabanli sade bir paragraf kullanilir.
+    evidence: report_evidence.collect() ciktisi {finding_id: [oge, ...]}; bulgunun
+              altina eklenir ('executive' sablonunda eklenmez).
     """
     options = options or {}
     title = options.get('title') or f"{project.get('name', '')} Security Assessment"
@@ -123,7 +127,7 @@ def build_html_report(project, findings, all_results, options=None, executive_su
         for s in SEVERITY_ORDER
     )
 
-    findings_html = _render_findings_section(sorted_findings, lang, template)
+    findings_html = _render_findings_section(sorted_findings, lang, template, evidence)
     # authz: doğrulanmış yetkilendirme matrisi belgesi (bkz. report_authz.py)
     authz_html = report_authz.render_html(report_authz.prepare(authz), lang, template) if authz else ''
 
@@ -210,7 +214,7 @@ def build_html_report(project, findings, all_results, options=None, executive_su
 </html>'''
 
 
-def _render_findings_section(sorted_findings, lang, template):
+def _render_findings_section(sorted_findings, lang, template, evidence=None):
     if not sorted_findings:
         return f'<p class="empty-state">{"Bu değerlendirmede bulgu tespit edilmemiştir." if lang == "tr" else "No findings were identified in this assessment."}</p>'
 
@@ -239,6 +243,8 @@ def _render_findings_section(sorted_findings, lang, template):
                 body_blocks.append(f'<p><strong>{"Etki" if lang=="tr" else "Impact"}:</strong> {_esc(f["impact"])}</p>')
             if f.get('remediation'):
                 body_blocks.append(f'<p><strong>{"Giderim" if lang=="tr" else "Remediation"}:</strong> {_esc(f["remediation"])}</p>')
+            if evidence and f.get('id') in evidence:
+                body_blocks.append(report_evidence.render_html(evidence[f['id']], lang))
 
         items.append(f'''
         <article class="finding-item" style="border-left-color:{color}">
@@ -292,4 +298,4 @@ _REPORT_CSS_BASE = '''
   }
 '''
 
-_REPORT_CSS = _REPORT_CSS_BASE + report_authz.HTML_CSS
+_REPORT_CSS = _REPORT_CSS_BASE + report_authz.HTML_CSS + report_evidence.HTML_CSS
