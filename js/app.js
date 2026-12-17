@@ -304,6 +304,28 @@
       reconHostsHintScope: domain => `Alt alan adlarının kullandığı sistemleri görmek için Kapsam'a <code>*.${domain}</code> ekleyip keşfi tekrar çalıştır. Yalnızca kapsamdaki alt alan adlarına istek gönderilir.`,
       reconHostsHintProject: "Alt alan adlarının sistemleri yalnızca bir proje seçiliyken ve kapsamdaysa taranır.",
       reconHostsOld: "Bu kayıt eski bir taramadan; alt alan adı sistemleri için keşfi yeniden çalıştır.",
+      reconVulnLabel: "Sürümler ve bilinen açıklar",
+      reconVulnIntro: "Keşifte sürümü görülen yazılımlar. \"Bilinen açıkları sorgula\" yalnızca ürün adı ve sürümü NVD'ye (nvd.nist.gov) gönderir; hedefin adresi gönderilmez. Sonuçlar olası açıklardır: dağıtımlar yamaları sürüm numarasını değiştirmeden ekleyebilir, bu yüzden her açığı doğrula.",
+      reconVulnLookupBtn: "Bilinen açıkları sorgula (NVD)",
+      reconVulnRunning: (i, n) => `NVD sorgulanıyor (${i}/${n})… Anahtarsız kullanımda NVD her ürün için birkaç saniye bekletir.`,
+      reconVulnDone: n => `${n} ürün sorgulandı.`,
+      reconVulnColHost: "Host", reconVulnColTech: "Yazılım / sürüm", reconVulnColCves: "Bilinen açıklar", reconVulnColAction: "",
+      reconVulnNotLooked: "Sorgulanmadı",
+      reconVulnUnsupported: "Bu ürün için eşleme yok",
+      reconVulnNone: "NVD'de bilinen açık yok",
+      reconVulnCount: (n, worst) => `${n} açık · en yüksek CVSS ${worst}`,
+      reconVulnKev: n => `${n} tanesi aktif istismar ediliyor (CISA KEV)`,
+      reconVulnShow: "Açıkları göster",
+      reconVulnBackport: "Sürüm bir dağıtım paketinden (ör. Ubuntu); yamalar sürüm numarasını değiştirmeden eklenmiş olabilir.",
+      reconVulnTruncated: "Liste NVD'nin döndürdüğü ilk sonuçlarla sınırlı.",
+      reconVulnSource: src => `kaynak: ${({ body: 'sayfa içeriği', cookie: 'cookie adı', 'Set-Cookie': 'cookie adı', 'meta generator': 'generator etiketi' })[src] || src}`,
+      reconVulnFindingBtn: "Bulgu taslağı",
+      reconVulnFindingDone: "Bulgu oluşturuldu",
+      reconVulnFindingCreated: code => `Bulgu taslağı oluşturuldu: ${code}. Bulgular sayfasından düzenleyebilirsin.`,
+      reconVulnFindingDup: code => `Bu bulgu zaten var: ${code}`,
+      reconVulnFindingHint: "Bulgu taslağı: sorgu yapılmışsa \"bilinen açıkları olan bileşen\" (orta), yapılmamışsa \"sürüm bilgisi ifşası\" (bilgi) olarak oluşturulur.",
+      reconVulnNoProject: "Bulgu taslağı oluşturmak için bir proje aç.",
+      reconVulnOld: "Bu kayıt eski bir taramadan; sürümleri görmek için keşfi yeniden çalıştır.",
       reconSuggestionsLabel: "Önerilen Test Önceliği",
       reconApplyBtn: "Checklist'i Önceliklendir",
       reconNoSuggestions: "Önerilecek bir test önceliği bulunamadı.",
@@ -1042,6 +1064,28 @@
       reconHostsHintScope: domain => `To see what the subdomains run, add <code>*.${domain}</code> to the Scope and run discovery again. Only in-scope subdomains are contacted.`,
       reconHostsHintProject: "Subdomain technologies are only scanned when a project is selected and the subdomain is in scope.",
       reconHostsOld: "This record is from an older scan; run discovery again to see subdomain technologies.",
+      reconVulnLabel: "Versions and known vulnerabilities",
+      reconVulnIntro: "Software whose version was seen during discovery. \"Look up known vulnerabilities\" sends only the product name and version to NVD (nvd.nist.gov); the target's address is not sent. Results are possible vulnerabilities: distributions can patch without changing the version number, so confirm each one.",
+      reconVulnLookupBtn: "Look up known vulnerabilities (NVD)",
+      reconVulnRunning: (i, n) => `Querying NVD (${i}/${n})… Without an API key NVD makes each product wait a few seconds.`,
+      reconVulnDone: n => `${n} product(s) looked up.`,
+      reconVulnColHost: "Host", reconVulnColTech: "Software / version", reconVulnColCves: "Known vulnerabilities", reconVulnColAction: "",
+      reconVulnNotLooked: "Not looked up",
+      reconVulnUnsupported: "No mapping for this product",
+      reconVulnNone: "No known vulnerabilities in NVD",
+      reconVulnCount: (n, worst) => `${n} vulnerabilities · highest CVSS ${worst}`,
+      reconVulnKev: n => `${n} actively exploited (CISA KEV)`,
+      reconVulnShow: "Show vulnerabilities",
+      reconVulnBackport: "The version comes from a distribution package (e.g. Ubuntu); patches may have been applied without changing the version number.",
+      reconVulnTruncated: "The list is limited to the first results NVD returned.",
+      reconVulnSource: src => `source: ${({ body: 'page content', cookie: 'cookie name', 'Set-Cookie': 'cookie name', 'meta generator': 'generator tag' })[src] || src}`,
+      reconVulnFindingBtn: "Draft finding",
+      reconVulnFindingDone: "Finding created",
+      reconVulnFindingCreated: code => `Draft finding created: ${code}. You can edit it on the Findings page.`,
+      reconVulnFindingDup: code => `This finding already exists: ${code}`,
+      reconVulnFindingHint: "Draft finding: after a lookup it is created as \"component with known vulnerabilities\" (medium), otherwise as \"version disclosure\" (info).",
+      reconVulnNoProject: "Open a project to create draft findings.",
+      reconVulnOld: "This record is from an older scan; run discovery again to see versions.",
       reconSuggestionsLabel: "Suggested Test Priority",
       reconApplyBtn: "Prioritize Checklist",
       reconNoSuggestions: "No test priority suggestions found.",
@@ -4221,6 +4265,162 @@
     });
   }
 
+  // ---- Sürümler ve bilinen açıklar (NVD) --------------------------------
+  // Sorgu yalnızca düğmeyle yapılır; sonuçlar bu oturumda bellekte tutulur.
+  const vulnResults = new Map();       // "name|version" -> lookup sonucu
+  const vulnFindingsDone = new Set();  // "host|name|version"
+  let vulnRows = [];
+  let vulnLookupRunning = false;
+
+  function vulnKey(name, version){ return `${name}|${version}`; }
+
+  function collectVersionRows(result){
+    const rows = [];
+    const seen = new Set();
+    (Array.isArray(result.hosts) ? result.hosts : []).forEach(h => {
+      if(!h || typeof h.host !== 'string' || h.status !== 'ok') return;
+      (Array.isArray(h.technologyDetails) ? h.technologyDetails : []).forEach(d => {
+        if(!d || typeof d.name !== 'string' || typeof d.version !== 'string' || !d.version) return;
+        const k = `${h.host}|${d.name}|${d.version}`;
+        if(seen.has(k)) return;
+        seen.add(k);
+        rows.push({ host: h.host, name: d.name, version: d.version, source: typeof d.source === 'string' ? d.source : '' });
+      });
+    });
+    return rows;
+  }
+
+  function vulnCellHtml(row){
+    const r = vulnResults.get(vulnKey(row.name, row.version));
+    if(!r) return `<span class="cell-muted">${escapeHtml(t('reconVulnNotLooked'))}</span>`;
+    if(r.error) return `<span class="cell-muted">${escapeHtml(r.error)}</span>`;
+    if(!r.supported || !(r.cpes || []).length) return `<span class="cell-muted">${escapeHtml(t('reconVulnUnsupported'))}</span>`;
+    const notes = [];
+    if(r.backport_possible) notes.push(t('reconVulnBackport'));
+    if(r.truncated) notes.push(t('reconVulnTruncated'));
+    const notesHtml = notes.map(n => `<div class="vuln-note">${escapeHtml(n)}</div>`).join('');
+    const cves = Array.isArray(r.cves) ? r.cves : [];
+    if(!cves.length) return `<span class="badge green">${escapeHtml(t('reconVulnNone'))}</span>${notesHtml}`;
+    const worst = Math.max(...cves.map(c => Number(c.score) || 0));
+    const kev = cves.filter(c => c.kev).length;
+    const sevCls = s => ({ critical: 'red', high: 'red', medium: 'amber', low: 'green' })[s] || '';
+    const items = cves.slice(0, 25).map(c => {
+      const id = /^CVE-\d{4}-\d{4,7}$/.test(c.id || '') ? c.id : '';
+      if(!id) return '';
+      const score = Number.isFinite(Number(c.score)) && c.score !== null ? Number(c.score).toFixed(1) : '—';
+      return `<li><a href="https://nvd.nist.gov/vuln/detail/${id}" target="_blank" rel="noopener noreferrer">${id}</a>
+        <span class="badge ${sevCls(c.severity)}">${escapeHtml(score)}</span>${c.kev ? ' <span class="badge red">KEV</span>' : ''}
+        <div class="vuln-summary">${escapeHtml(c.summary || '')}</div></li>`;
+    }).join('');
+    return `<div><span class="badge ${worst >= 7 ? 'red' : worst >= 4 ? 'amber' : ''}">${escapeHtml(t('reconVulnCount')(cves.length, worst.toFixed(1)))}</span>
+      ${kev ? `<span class="badge red">${escapeHtml(t('reconVulnKev')(kev))}</span>` : ''}</div>
+      <details class="vuln-details"><summary>${escapeHtml(t('reconVulnShow'))}</summary><ul class="vuln-list">${items}</ul></details>${notesHtml}`;
+  }
+
+  function renderVulnTable(){
+    const tableEl = document.getElementById('reconVulnTable');
+    if(!vulnRows.length){ tableEl.innerHTML = ''; return; }
+    const canDraft = !!(currentProjectId && dbOnline);
+    const body = vulnRows.map((row, i) => {
+      const done = vulnFindingsDone.has(`${row.host}|${row.name}|${row.version}`);
+      const action = canDraft
+        ? `<button type="button" class="btn btn-ghost btn-sm" data-vuln-finding="${i}" ${done ? 'disabled' : ''}>${escapeHtml(done ? t('reconVulnFindingDone') : t('reconVulnFindingBtn'))}</button>`
+        : '';
+      return `<tr>
+        <td class="recon-host-name">${escapeHtml(row.host)}</td>
+        <td><span class="tool-chip">${escapeHtml(row.name + ' ' + row.version)}</span>${row.source ? `<div class="vuln-note">${escapeHtml(t('reconVulnSource')(row.source))}</div>` : ''}</td>
+        <td>${vulnCellHtml(row)}</td>
+        <td>${action}</td></tr>`;
+    }).join('');
+    tableEl.innerHTML = `<div class="table-wrap"><table class="table recon-hosts-table">
+      <thead><tr><th>${escapeHtml(t('reconVulnColHost'))}</th><th>${escapeHtml(t('reconVulnColTech'))}</th><th>${escapeHtml(t('reconVulnColCves'))}</th><th></th></tr></thead>
+      <tbody>${body}</tbody></table></div>
+      <p class="recon-hint">${escapeHtml(canDraft ? t('reconVulnFindingHint') : t('reconVulnNoProject'))}</p>`;
+  }
+
+  function renderReconVulns(result){
+    const section = document.getElementById('reconVulnSection');
+    document.getElementById('reconVulnIntro').textContent = t('reconVulnIntro');
+    vulnRows = collectVersionRows(result);
+    const btn = document.getElementById('reconVulnLookupBtn');
+    if(!Array.isArray(result.hosts)){
+      section.style.display = (result.technologies || []).length ? '' : 'none';
+      btn.style.display = 'none';
+      document.getElementById('reconVulnTable').innerHTML = `<p class="recon-hint">${escapeHtml(t('reconVulnOld'))}</p>`;
+      return;
+    }
+    section.style.display = vulnRows.length ? '' : 'none';
+    btn.style.display = '';
+    btn.disabled = vulnLookupRunning;
+    renderVulnTable();
+  }
+
+  async function runVulnLookup(){
+    if(vulnLookupRunning) return;
+    const statusEl = document.getElementById('reconVulnStatus');
+    const btn = document.getElementById('reconVulnLookupBtn');
+    const pairs = [];
+    const seen = new Set();
+    vulnRows.forEach(r => { const k = vulnKey(r.name, r.version); if(!seen.has(k)){ seen.add(k); pairs.push(r); } });
+    if(!pairs.length) return;
+    vulnLookupRunning = true;
+    btn.disabled = true;
+    statusEl.classList.remove('error');
+    try{
+      for(let i = 0; i < pairs.length; i++){
+        statusEl.textContent = t('reconVulnRunning')(i + 1, pairs.length);
+        const p = pairs[i];
+        try{
+          const res = await apiRequest('/vulns/lookup', { method: 'POST', body: JSON.stringify({ name: p.name, version: p.version }) });
+          vulnResults.set(vulnKey(p.name, p.version), res);
+        }catch(err){
+          vulnResults.set(vulnKey(p.name, p.version), { error: err.message || t('resultSaveError') });
+          if(err.body && err.body.code === 'nvd_unavailable'){
+            statusEl.textContent = err.message;
+            statusEl.classList.add('error');
+            renderVulnTable();
+            return;
+          }
+        }
+        renderVulnTable();
+      }
+      statusEl.textContent = t('reconVulnDone')(pairs.length);
+    } finally {
+      vulnLookupRunning = false;
+      btn.disabled = false;
+    }
+  }
+
+  function createVulnFinding(index, btn){
+    const row = vulnRows[index];
+    if(!row || !currentProjectId) return;
+    btn.disabled = true;
+    apiRequest(`/projects/${currentProjectId}/findings/from-technology`, {
+      method: 'POST',
+      body: JSON.stringify({ host: row.host, name: row.name, version: row.version, lang: currentLang })
+    }).then(f => {
+      vulnFindingsDone.add(`${row.host}|${row.name}|${row.version}`);
+      showToast(t('reconVulnFindingCreated')(f.finding_code || `FND-${String(f.id).padStart(4, '0')}`));
+      renderVulnTable();
+    }).catch(err => {
+      if(err.status === 409 && err.body && err.body.finding){
+        const f = err.body.finding;
+        vulnFindingsDone.add(`${row.host}|${row.name}|${row.version}`);
+        showToast(t('reconVulnFindingDup')(f.finding_code || `FND-${String(f.id).padStart(4, '0')}`));
+        renderVulnTable();
+        return;
+      }
+      btn.disabled = false;
+      showToast(err.message || t('resultSaveError'));
+    });
+  }
+
+  document.getElementById('reconVulnLookupBtn').addEventListener('click', runVulnLookup);
+  document.getElementById('reconVulnTable').addEventListener('click', e => {
+    const b = e.target.closest('[data-vuln-finding]');
+    if(b) createVulnFinding(Number(b.dataset.vulnFinding), b);
+  });
+
   // Alt alan adları + her birinin teknolojileri/sürümleri (backend `hosts`).
   // Eski kayıtlarda `hosts` yoksa düz liste gösterilir.
   function renderReconHosts(result){
@@ -4271,6 +4471,7 @@
     document.getElementById('reconResultsWrap').style.display = '';
 
     renderReconHosts(result);
+    renderReconVulns(result);
 
     const techEl = document.getElementById('reconTech');
     techEl.innerHTML = (result.technologies || []).map(s => `<span class="tool-chip">${escapeHtml(s)}</span>`).join('') || `<span class="import-preview-source">—</span>`;

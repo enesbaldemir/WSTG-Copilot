@@ -1889,3 +1889,10 @@ body:not(.is-online) .online-only{ display:none !important; }
 .recon-hosts-table .cell-muted{ white-space:normal; }
 .recon-hint{ margin-top:8px; font-size:12.5px; color:var(--text-2); }
 .recon-hint code{ background:var(--surface-2, rgba(127,127,127,.12)); padding:1px 5px; border-radius:4px; }
+.vuln-note{ font-size:12px; color:var(--text-2); margin-top:4px; }
+.vuln-details{ margin-top:6px; }
+.vuln-details summary{ cursor:pointer; font-size:12.5px; color:var(--text-2); }
+.vuln-list{ margin:6px 0 0; padding-left:16px; max-height:320px; overflow:auto; }
+.vuln-list li{ margin-bottom:8px; font-size:12.5px; }
+.vuln-list a{ font-family:var(--mono); }
+.vuln-summary{ color:var(--text-2); margin-top:2px; overflow-wrap:anywhere; }
